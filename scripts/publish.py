@@ -126,9 +126,31 @@ def card_files(folder):
     return cards
 
 
+def poll_params(folder):
+    """post.json의 "poll": {"option_a": "...", "option_b": "..."} → 게시물 투표 (2~4개, 각 1~25자)"""
+    meta = json.loads((folder / "post.json").read_text(encoding="utf-8"))
+    poll = meta.get("poll")
+    if not poll:
+        return {}
+    opts = {k: str(poll[k]).strip() for k in ("option_a", "option_b", "option_c", "option_d") if poll.get(k)}
+    if "option_a" not in opts or "option_b" not in opts or ("option_d" in opts and "option_c" not in opts):
+        raise RuntimeError("투표 선택지는 option_a, option_b가 필요 (c, d는 선택)")
+    for k, v in opts.items():
+        if not 1 <= len(v) <= 25:
+            raise RuntimeError(f"투표 선택지 {k}가 {len(v)}자 (1~25자만 가능)")
+    raw = json.dumps(opts, ensure_ascii=False, separators=(",", ":"))
+    if len(raw) > 200:
+        raise RuntimeError("투표 선택지 전체가 너무 김 (200자 이하)")
+    params = {"poll_attachment": raw}
+    if meta.get("poll_extended", True):   # 기본: 투표를 기한 없이 열어둠 (false면 3일)
+        params["is_poll_duration_extended"] = "true"
+    return params
+
+
 def publish(folder):
     cards = card_files(folder)
     caption = read_caption(folder)
+    poll = poll_params(folder)
     key = f"p{int(time.time())}"
     dest = IMAGES_DIR / key
     dest.mkdir(parents=True)
@@ -144,7 +166,7 @@ def publish(folder):
         log(f"이미지 {len(urls)}장 공개 주소 준비 완료")
 
         if len(urls) == 1:
-            cid = api("POST", f"{IG_ID}/media", image_url=urls[0], caption=caption)["id"]
+            cid = api("POST", f"{IG_ID}/media", image_url=urls[0], caption=caption, **poll)["id"]
         else:
             children = []
             for u in urls:
@@ -152,7 +174,9 @@ def publish(folder):
             for c in children:
                 wait_container(c)
             cid = api("POST", f"{IG_ID}/media", media_type="CAROUSEL",
-                      children=",".join(children), caption=caption)["id"]
+                      children=",".join(children), caption=caption, **poll)["id"]
+        if poll:
+            log(f"게시물 투표 포함: {poll['poll_attachment']}")
         wait_container(cid)
         log("인스타 컨테이너 준비 완료")
 
