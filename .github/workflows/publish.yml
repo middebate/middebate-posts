@@ -2,9 +2,12 @@ name: 인스타 자동 게시
 
 on:
   schedule:
-    # 한국시간 07:55부터 23:55까지 매시간 (UTC 기준으로 적음)
-    # 게시 시간이 지났거나 15분 안으로 다가온 게시물을 올림 → 예약 시간 근처(최대 1시간 안)에 올라감
-    - cron: '55 22,23,0-14 * * *'
+    # 한국시간 07:07부터 23:52까지 15분마다 (UTC 기준으로 적음)
+    # GitHub가 정각 근처 실행을 가끔 건너뛰어서, 15분마다 + 정각을 피한 분(7·22·37·52분)으로 확인
+    # 게시 시간이 지났거나 8분 안으로 다가온 게시물을 올림 → 보통 예약 시간 15분 안에 올라감
+    - cron: '7,22,37,52 22,23,0-14 * * *'
+    # 한국시간 05:37 — 아침 주제 추천(05:51) 직전에 인스타 게시물 목록 갱신
+    - cron: '37 20 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -47,17 +50,25 @@ jobs:
           IMAGES_REPO_DIR: _images
           IMAGES_RAW_BASE: https://raw.githubusercontent.com/middebate/middebate-images/main
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          EARLY_MINUTES: '8'
         run: |
           git -C _images config user.name "middebate-bot"
           git -C _images config user.email "middebate-bot@users.noreply.github.com"
           python scripts/publish.py
+
+      - name: 인스타에 올라간 게시물 목록 저장 (주제 중복 방지용)
+        if: always()
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: python scripts/sync_instagram.py
 
       - name: 게시 결과 저장 (queue → posted / failed)
         if: always()
         run: |
           git config user.name "middebate-bot"
           git config user.email "middebate-bot@users.noreply.github.com"
-          git add -A queue posted failed 2>/dev/null || true
+          git add -A queue posted failed instagram_posts.json 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "게시 상태 업데이트"
             git push
