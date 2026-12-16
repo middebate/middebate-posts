@@ -1,0 +1,13 @@
+2026-12-17T08:03:18.048936+09:00
+POST 17841471176623207/media_publish 실패: {'message': 'Application request limit reached', 'type': 'OAuthException', 'code': 4, 'error_subcode': 2207051, 'error_user_msg': 'Instagram은 커뮤니티를 보호하기 위해 특정 활동을 제한합니다. 이 조치가 실수라고 생각하는 경우 저희에게 알려주세요.'}
+
+Traceback (most recent call last):
+  File "/home/runner/work/middebate-posts/middebate-posts/scripts/publish.py", line 228, in main
+    result = publish(folder)
+             ^^^^^^^^^^^^^^^
+  File "/home/runner/work/middebate-posts/middebate-posts/scripts/publish.py", line 186, in publish
+    media_id = api("POST", f"{IG_ID}/media_publish", creation_id=cid)["id"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/middebate-posts/middebate-posts/scripts/publish.py", line 58, in api
+    raise RuntimeError(f"{method} {path} 실패: {err}")
+RuntimeError: POST 17841471176623207/media_publish 실패: {'message': 'Application request limit reached', 'type': 'OAuthException', 'code': 4, 'error_subcode': 2207051, 'error_user_msg': 'Instagram은 커뮤니티를 보호하기 위해 특정 활동을 제한합니다. 이 조치가 실수라고 생각하는 경우 저희에게 알려주세요.'}
