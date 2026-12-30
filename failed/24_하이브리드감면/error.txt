@@ -1,0 +1,13 @@
+2026-12-30T12:52:19.553746+09:00
+POST 17841471176623207/media_publish 실패: {'message': 'An unexpected error has occurred. Please retry your request later.', 'type': 'OAuthException', 'code': 2}
+
+Traceback (most recent call last):
+  File "/home/runner/work/middebate-posts/middebate-posts/scripts/publish.py", line 228, in main
+    result = publish(folder)
+             ^^^^^^^^^^^^^^^
+  File "/home/runner/work/middebate-posts/middebate-posts/scripts/publish.py", line 186, in publish
+    media_id = api("POST", f"{IG_ID}/media_publish", creation_id=cid)["id"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/middebate-posts/middebate-posts/scripts/publish.py", line 58, in api
+    raise RuntimeError(f"{method} {path} 실패: {err}")
+RuntimeError: POST 17841471176623207/media_publish 실패: {'message': 'An unexpected error has occurred. Please retry your request later.', 'type': 'OAuthException', 'code': 2}
